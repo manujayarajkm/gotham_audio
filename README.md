@@ -1,61 +1,97 @@
-# Welcome to Your New Wails3 Project!
+# Gotham Audio Player
 
-Congratulations on generating your Wails3 application! This README will guide you through the next steps to get your project up and running.
+A lightweight, Stellio-inspired dark obsidian glass desktop audio player for Windows 10/11 built with **Wails v3**, **Go (pure Go, `CGO_ENABLED=0`)**, **React 19**, **TypeScript**, **Tailwind CSS v4**, and the **Web Audio API**.
 
-## Getting Started
+## Features
 
-1. Navigate to your project directory in the terminal.
+- **Windows Acrylic Glass & Dual-Window Architecture**
+  - Frameless Main Window (`960×640`, min `780×520`) with native Windows Acrylic backdrop (`BackgroundTypeTranslucent`) and custom `--wails-non-client-region: caption` titlebar (`TitleBar.tsx`).
+  - Dedicated Always-On-Top Mini-Player (`340×110`) with scrolling marquee metadata, mini frequency wave bars, corner-snapping (`Top-Right` → `Bottom-Right` → `Bottom-Left` → `Top-Left`), and zero-latency cross-window state sync via Wails v3 Events.
+- **Pure-Go Audio Library & Universal Streamer (`CGO_ENABLED=0`)**
+  - Concurrent folder scanner (`github.com/dhowden/tag`) supporting `.mp3`, `.flac`, `.wav`, `.ogg`, `.opus`, `.m4a`, `.aac`, `.wma`, `.aiff`, `.alac`, `.ape`, and `.wv`.
+  - Embedded cover art extracted and cached as resized JPEG thumbnails in `%AppData%/Gotham/art_cache/` (served via `/art/<hash>.jpg`), with library index, folders, and playlists persisted in `%AppData%/Gotham/library.json`.
+  - HTTP `Range`-capable `/stream/<trackId>` asset handler: zero-transcode streaming for browser-native formats and on-the-fly WAV decoding for legacy formats (`.wma`, `.ape`, `.alac`, `.aiff`) via Windows Media Foundation (`mfplat.dll` / `mfreadwrite.dll` syscalls — no FFmpeg required).
+- **Web Audio API Engine & Dynamic Visuals**
+  - Pipeline: `<audio>` → `MediaElementAudioSourceNode` → 10-band `BiquadFilterNode` Equalizer (`32Hz`–`16kHz` + `Flat`, `Bass Boost`, `Vocal`, `Rock`, `Electronic` presets) → `DynamicsCompressorNode` → `AnalyserNode` (`fftSize = 256`).
+  - Next-track pre-buffering, Fisher-Yates non-repeating shuffle, loop modes (`Off`, `Repeat All`, `Repeat One`), and Windows `navigator.mediaSession` hardware media key integration.
+  - 60 FPS `requestAnimationFrame` audio-reactive visualizer + rotating vinyl/album ring and offscreen `<canvas>` cover-art theme extraction (`useCoverTheme.ts`).
+  - Virtualized track list (`TrackList.tsx`) for smooth 60 FPS scrolling across large libraries, plus `FoldersView`, `PlaylistsView`, `NowPlayingStage`, and `EqualizerModal`.
 
-2. To run your application in development mode, use the following command:
+## Tech Stack
 
-   ```
-   wails3 dev
-   ```
+- **Backend:** Go 1.26+, Wails v3 (`v3.1.0`), `github.com/dhowden/tag`, `golang.org/x/sys/windows`
+- **Frontend:** React 19, TypeScript, Tailwind CSS v4, Vite, `lucide-react`
 
-   This will start your application and enable hot-reloading for both frontend and backend changes.
+## Prerequisites
 
-3. To build your application for production, use:
+- **Go** 1.26+
+- **Node.js** & **npm**
+- **Wails v3 CLI:**
+  ```powershell
+  go install github.com/wailsapp/wails/v3/cmd/wails3@latest
+  ```
+- *(Optional for installer packaging)* **NSIS** (`makensis.exe` on `PATH`)
 
-   ```
-   wails3 build
-   or
-   wails3 task windows:package(needs nsis installed)
-   ```
+## Development & Build
 
-   This will create a production-ready executable in the `build` directory.
+All Wails commands run inside `gotham/`:
 
-## Exploring Wails3 Features
+```powershell
+cd gotham
+```
 
-Now that you have your project set up, it's time to explore the features that Wails3 offers:
+### Run in Development Mode
+```powershell
+wails3 dev
+```
 
-1. **Check out the examples**: The best way to learn is by example. Visit the `examples` directory in the `v3/examples` directory to see various sample applications.
+### Production Build (`~11.5 MB` stripped Windows binary)
+```powershell
+wails3 build
+```
+*(Uses `CGO_ENABLED=0` and `-tags production -trimpath -buildvcs=false -ldflags="-w -s -H windowsgui"` to output `bin/gotham.exe`.)*
 
-2. **Run an example**: To run any of the examples, navigate to the example's directory and use:
+### Package Windows Installer
+```powershell
+# NSIS installer (requires makensis on PATH)
+wails3 task package
 
-   ```
-   go run .
-   ```
-
-   Note: Some examples may be under development during the alpha phase.
-
-3. **Explore the documentation**: Visit the [Wails3 documentation](https://v3.wails.io/) for in-depth guides and API references.
-
-4. **Join the community**: Have questions or want to share your progress? Join the [Wails Discord](https://discord.gg/JDdSxwjhGf) or visit the [Wails discussions on GitHub](https://github.com/wailsapp/wails/discussions).
+# Or MSIX package
+wails3 task package FORMAT=msix
+```
 
 ## Project Structure
 
-Take a moment to familiarize yourself with your project structure:
-
-- `frontend/`: Contains your frontend code (HTML, CSS, JavaScript/TypeScript)
-- `main.go`: The entry point of your Go backend
-- `app.go`: Define your application structure and methods here
-- `wails.json`: Configuration file for your Wails project
-
-## Next Steps
-
-1. Modify the frontend in the `frontend/` directory to create your desired UI.
-2. Add backend functionality in `main.go`.
-3. Use `wails3 dev` to see your changes in real-time.
-4. When ready, build your application with `wails3 build`.
-
-Happy coding with Wails3! If you encounter any issues or have questions, don't hesitate to consult the documentation or reach out to the Wails community.
+```text
+gotham_audio/
+├── SPEC.md
+├── README.md
+└── gotham/
+    ├── main.go                       # Dual-window setup & AssetServer middleware
+    ├── windowservice.go              # ToggleMiniPlayer, SnapMiniCorner, Minimize/Maximize/Close
+    ├── libraryservice.go             # AddFolder, RemoveFolder, GetTracks, Playlists
+    ├── internal/audio/
+    │   ├── models.go                 # Track, Playlist, LibraryData structs
+    │   ├── metadata.go               # Pure-Go duration, bitrate & sample-rate probing
+    │   ├── scanner.go                # Concurrent folder scanner & art/JSON persistence
+    │   ├── streamer.go               # /art/ & Range-capable /stream/ HTTP middleware
+    │   └── mf_windows.go             # Pure-Go Windows Media Foundation PCM decoder
+    ├── build/
+    │   ├── appicon.png               # 1024x1024 Gotham emblem
+    │   └── windows/icon.ico          # Multi-resolution Windows executable icon
+    └── frontend/src/
+        ├── audio/AudioEngine.ts      # Web Audio graph, EQ, pre-buffer & MediaSession
+        ├── store/usePlayerStore.ts   # Global player state & cross-window event sync
+        ├── hooks/useCoverTheme.ts    # Offscreen canvas dominant/accent color extractor
+        ├── mini/MiniPlayer.tsx       # Floating 340x110 glass Mini-Player window
+        └── components/
+            ├── GothamLogo.tsx        # Scalable geometric bat emblem SVG
+            ├── TitleBar.tsx          # Custom frameless caption bar & search
+            ├── Sidebar.tsx           # Left glass navigation & Add Folder action
+            ├── TrackList.tsx         # 60 FPS virtualized track list & context menu
+            ├── FoldersView.tsx       # Indexed folder cards
+            ├── PlaylistsView.tsx     # Playlist manager
+            ├── NowPlayingStage.tsx   # Tilting album stage, seek bar & transport
+            ├── Visualizer.tsx        # 60 FPS frequency bars & pulsing vinyl ring
+            └── EqualizerModal.tsx    # 10-band EQ overlay with presets
+```
