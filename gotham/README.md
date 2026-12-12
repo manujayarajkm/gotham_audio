@@ -18,6 +18,8 @@ Congratulations on generating your Wails3 application! This README will guide yo
 
    ```
    wails3 build
+   or
+   wails3 task windows:package(needs nsis installed)
    ```
 
    This will create a production-ready executable in the `build` directory.
