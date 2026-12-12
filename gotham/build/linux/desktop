@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=Gotham Audio
+Comment=A simple audio player
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/gotham %u
+Terminal=false
+Type=Application
+Icon=gotham
+Categories=Utility;
+StartupWMClass=gotham
+
+ 

@@ -1,0 +1,8 @@
+.task
+.wails
+bin/
+dist/
+node_modules/
+*.syso
+*.exe
+gotham/build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
